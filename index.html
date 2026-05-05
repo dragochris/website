@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Christian Drago — compositore">
+<title>Christian Drago</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+
+/* =========================================================
+   RESET
+========================================================= */
+*, *::before, *::after {
+  margin: 0; padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --f: 'Space Mono', monospace;
+  --w: #f2f0eb;
+  --b: #090909;
+  --dim: rgba(242,240,235,0.08);
+  --dim2: rgba(242,240,235,0.18);
+  --sm: clamp(0.62rem, 1.1vw, 0.78rem);
+  --md: clamp(0.88rem, 1.6vw, 1.1rem);
+  --lg: clamp(1.4rem, 3.5vw, 2.8rem);
+  --xl: clamp(2rem, 6vw, 5rem);
+  --pad: clamp(1.2rem, 3vw, 2.4rem);
+  --spd: 0.55s;
+}
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: var(--b);
+  color: var(--w);
+  font-family: var(--f);
+  cursor: crosshair;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, a { all: unset; cursor: crosshair; }
+
+/* =========================================================
+   LOADER
+========================================================= */
+#ld {
+  position: fixed; inset: 0;
+  background: var(--b);
+  z-index: 9000;
+  display: flex; align-items: center; justify-content: center;
+  transition: opacity 0.7s ease;
+}
+#ld.out { opacity: 0; pointer-events: none; }
+
+#ldw {
+  font-size: var(--md);
+  letter-spacing: 0.25em;
+  text-transform: lowercase;
+  position: relative;
+  user-select: none;
+  color: var(--w);
+}
+#ldw::before, #ldw::after {
+  content: attr(data-t);
+  position: absolute; inset: 0;
+}
+#ldw::before {
+  color: #0cf;
+  clip-path: polygon(0 0,100% 0,100% 38%,0 38%);
+  animation: ga 0.17s steps(1) infinite;
+}
+#ldw::after {
+  color: #f04070;
+  clip-path: polygon(0 62%,100% 62%,100% 100%,0 100%);
+  animation: gb 0.21s steps(1) infinite;
+}
+
+@keyframes ga {
+  0%  { transform: translate(-7px, 2px) skewX(3deg);  }
+  14% { transform: translate( 5px,-2px) skewX(-4deg); }
+  28% { transform: translate(-4px, 4px) skewX(1deg);  }
+  42% { transform: translate( 8px,-1px) skewX(-2deg); }
+  57% { transform: translate(-3px, 1px) skewX(4deg);  }
+  71% { transform: translate( 4px,-4px) skewX(-1deg); }
+  85% { transform: translate(-8px, 2px) skewX(2deg);  }
+  100%{ transform: translate( 5px,-1px) skewX(-3deg); }
+}
+@keyframes gb {
+  0%  { transform: translate( 6px,-2px) skewX(-3deg); }
+  14% { transform: translate(-5px, 3px) skewX( 4deg); }
+  28% { transform: translate( 7px,-1px) skewX(-1deg); }
+  42% { transform: translate(-4px, 2px) skewX( 3deg); }
+  57% { transform: translate( 5px,-5px) skewX(-4deg); }
+  71% { transform: translate(-7px, 1px) skewX( 1deg); }
+  85% { transform: translate( 4px,-2px) skewX(-2deg); }
+  100%{ transform: translate(-6px, 3px) skewX( 4deg); }
+}
+
+/* scanline */
+#ld::after {
+  content:'';
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0, transparent 3px,
+    rgba(255,255,255,0.014) 3px, rgba(255,255,255,0.014) 4px
+  );
+  pointer-events: none;
+}
+
+/* =========================================================
+   SECTION SYSTEM
+========================================================= */
+.sec {
+  position: fixed; inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--spd) ease;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.sec.on { opacity: 1; pointer-events: all; }
+
+/* =========================================================
+   NAV SHARED
+========================================================= */
+.nav-bar {
+  position: fixed; top: 0; left: 0; right: 0;
+  display: flex; align-items: flex-start;
+  justify-content: space-between;
+  padding: var(--pad);
+  z-index: 100;
+  pointer-events: none;
+}
+.nav-bar.inside {
+  position: sticky;
+  pointer-events: all;
+}
+
+.nv {
+  font-size: var(--sm);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  user-select: none;
+  pointer-events: all;
+  line-height: 1;
+  transition: opacity 0.2s;
+}
+.nv:hover { opacity: 0.5; }
+.nv.dim { opacity: 0.4; }
+.nv.dim:hover { opacity: 0.85; }
+
+/* =========================================================
+   SPLASH
+========================================================= */
+#sp {
+  background: var(--b);
+}
+
+/* immagine sfondo: incollare URL reale dopo background-image: */
+#sp-bg {
+  position: fixed; inset: 0;
+  background-size: cover;
+  background-position: center;
+  /* background-image: url('URL_IMMAGINE_SPLASH'); */
+  opacity: 0.5;
+  filter: grayscale(25%);
+  transition: opacity 1s ease;
+  z-index: 0;
+}
+
+#sp .nav-bar { z-index: 10; }
+
+#sp-bot {
+  position: fixed;
+  bottom: var(--pad); left: var(--pad);
+  z-index: 10;
+  line-height: 1.5;
+}
+#sp-name {
+  font-size: var(--sm);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+#sp-role {
+  font-size: var(--sm);
+  letter-spacing: 0.14em;
+  text-transform: lowercase;
+  opacity: 0.4;
+}
+
+/* numero progetto o orologio angolo basso destra */
+#sp-clock {
+  position: fixed;
+  bottom: var(--pad); right: var(--pad);
+  font-size: var(--sm);
+  letter-spacing: 0.12em;
+  opacity: 0.28;
+  z-index: 10;
+}
+
+/* =========================================================
+   WORK
+========================================================= */
+#wk { background: var(--b); }
+
+#wk-bg {
+  position: fixed; inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  transition: opacity 0.38s ease;
+  pointer-events: none;
+  filter: grayscale(20%) brightness(0.7);
+  z-index: 0;
+}
+#wk-bg.on { opacity: 1; }
+
+#wk-inner {
+  position: relative; z-index: 1;
+  padding: var(--pad);
+  padding-top: calc(var(--pad) * 2.8);
+  min-height: 100vh;
+}
+
+/* lista lavori */
+#wk-list { list-style: none; }
+
+.we {
+  border-top: 1px solid var(--dim);
+  padding: 1.6rem 0;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: baseline;
+  gap: 0 3rem;
+  cursor: crosshair;
+  transition: opacity 0.18s;
+}
+.we:last-child { border-bottom: 1px solid var(--dim); }
+
+#wk-list:has(.we:hover) .we:not(:hover) { opacity: 0.22; }
+
+.we-title {
+  font-size: var(--lg);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  user-select: none;
+  line-height: 1.15;
+}
+.we-year {
+  font-size: var(--sm);
+  opacity: 0.35;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  text-align: right;
+}
+.we-type {
+  font-size: var(--sm);
+  opacity: 0.35;
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* =========================================================
+   BIO
+========================================================= */
+#bi { background: var(--b); }
+
+#bi-inner {
+  padding: var(--pad);
+  padding-top: calc(var(--pad) * 2.8);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+#bi-text {
+  max-width: 480px;
+  flex: 1;
+}
+#bi-text p {
+  font-size: clamp(0.72rem, 1.2vw, 0.85rem);
+  line-height: 2;
+  letter-spacing: 0.04em;
+  opacity: 0.8;
+  margin-bottom: 1.6rem;
+}
+#bi-text p em {
+  font-style: italic;
+  opacity: 0.45;
+}
+
+#bi-footer {
+  padding-top: 5rem;
+  padding-bottom: var(--pad);
+}
+.bi-fl {
+  font-size: var(--sm);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.3;
+  margin-bottom: 0.5rem;
+}
+.bi-fl a { border-bottom: 1px solid var(--dim2); }
+.bi-fl a:hover { opacity: 1; }
+
+/* =========================================================
+   SCROLLBAR
+========================================================= */
+::-webkit-scrollbar { width: 2px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--dim2); }
+
+/* =========================================================
+   MOBILE
+========================================================= */
+@media (max-width: 600px) {
+  .we {
+    grid-template-columns: 1fr;
+    gap: 0.5rem 0;
+  }
+  .we-year, .we-type { text-align: left; }
+}
+
+</style>
+</head>
+<body>
+
+<!-- =====================================================
+     LOADER
+===================================================== -->
+<div id="ld">
+  <span id="ldw" data-t="loading">loading</span>
+</div>
+
+<!-- =====================================================
+     SPLASH
+===================================================== -->
+<div id="sp" class="sec on">
+  <div id="sp-bg"></div>
+
+  <div class="nav-bar">
+    <span class="nv" data-go="bi">Bio</span>
+    <span class="nv" data-go="wk">Work</span>
+    <span class="nv dim">
+      <!-- SOSTITUISCI con la tua email -->
+      <a href="mailto:tua@email.com">Contact</a>
+    </span>
+  </div>
+
+  <div id="sp-bot">
+    <div id="sp-name">Christian Drago</div>
+    <div id="sp-role">compositore</div>
+  </div>
+
+  <div id="sp-clock"></div>
+</div>
+
+<!-- =====================================================
+     WORK
+===================================================== -->
+<div id="wk" class="sec">
+  <div id="wk-bg"></div>
+
+  <div id="wk-inner">
+    <div class="nav-bar inside">
+      <span class="nv" data-go="sp">← Index</span>
+      <span class="nv" data-go="bi">Bio</span>
+    </div>
+
+    <ul id="wk-list">
+
+      <!-- PROGETTO 1 -->
+      <!-- data-img: URL immagine caricata su Cargo o GitHub -->
+      <li class="we"
+          data-img="URL_IMMAGINE_THIS_OBJECT_EXISTS">
+        <span class="we-title">this.ObjectExists</span>
+        <span class="we-year">2024</span>
+        <span class="we-type">composizione elettroacustica</span>
+      </li>
+
+      <!-- PROGETTO 2 -->
+      <li class="we"
+          data-img="URL_IMMAGINE_7200">
+        <span class="we-title">~7200R*M_%@</span>
+        <span class="we-year">2024</span>
+        <span class="we-type">—</span>
+      </li>
+
+      <!-- PROGETTO 3 -->
+      <li class="we"
+          data-img="URL_IMMAGINE_IMAGINARY_LANDSCAPE">
+        <span class="we-title">Imaginary landscape</span>
+        <span class="we-year">2023</span>
+        <span class="we-type">—</span>
+      </li>
+
+      <!-- AGGIUNGERE ALTRI PROGETTI QUI con lo stesso pattern -->
+
+    </ul>
+  </div>
+</div>
+
+<!-- =====================================================
+     BIO
+===================================================== -->
+<div id="bi" class="sec">
+  <div id="bi-inner">
+    <div class="nav-bar inside">
+      <span class="nv" data-go="sp">← Index</span>
+      <span class="nv" data-go="wk">Work</span>
+    </div>
+
+    <div id="bi-text">
+      <!-- SOSTITUISCI con la tua bio definitiva -->
+      <p>
+        Christian Drago è un compositore italiano nato nel 2004,
+        attualmente studente al Conservatorio Giorgio Federico Ghedini
+        di Cuneo, dove segue il percorso in musica elettronica.
+      </p>
+      <p>
+        La sua ricerca si orienta verso la composizione elettroacustica
+        e il film scoring, con un interesse specifico per i campi
+        elettromagnetici come materiale sonoro grezzo e per la relazione
+        tra tecnologia, strumentazione DIY e presenza umana.
+      </p>
+      <p>
+        <em>Sito in costruzione.</em>
+      </p>
+    </div>
+
+    <div id="bi-footer">
+      <div class="bi-fl">Cuneo — Italia</div>
+      <div class="bi-fl">Conservatorio G.F. Ghedini</div>
+      <div class="bi-fl">
+        <a href="mailto:tua@email.com">tua@email.com</a>
+      </div>
+      <div class="bi-fl">
+        <a href="https://instagram.com/" target="_blank">Instagram</a>
+        &nbsp;/&nbsp;
+        <a href="https://soundcloud.com/" target="_blank">SoundCloud</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================
+     SCRIPT
+===================================================== -->
+<script>
+(function(){
+
+  var GC = '!<>-_\\/[]{}=+*^?#@%$|~§±×÷¿¡';
+
+  function rnd(){
+    return GC[Math.floor(Math.random()*GC.length)];
+  }
+
+  /* ---------------------------------------------------
+     LOADER — glitch pesante poi risolve
+  --------------------------------------------------- */
+  var ld  = document.getElementById('ld');
+  var ldw = document.getElementById('ldw');
+  var LO  = 'loading';
+  var hv;
+
+  hv = setInterval(function(){
+    var s='';
+    for(var i=0;i<LO.length;i++){
+      s += Math.random()>0.1 ? rnd() : LO[i];
+    }
+    ldw.textContent = s;
+  }, 50);
+
+  setTimeout(function(){
+    clearInterval(hv);
+    var it=0;
+    var rv = setInterval(function(){
+      ldw.textContent = LO.split('').map(function(c,i){
+        return i<it ? c : rnd();
+      }).join('');
+      it += 0.4;
+      if(it >= LO.length){
+        ldw.textContent = LO;
+        clearInterval(rv);
+        setTimeout(function(){
+          ld.classList.add('out');
+          setTimeout(function(){ ld.remove(); }, 800);
+        }, 220);
+      }
+    }, 40);
+  }, 2500);
+
+  /* ---------------------------------------------------
+     NAVIGAZIONE TRA SEZIONI
+  --------------------------------------------------- */
+  var sections = {
+    sp: document.getElementById('sp'),
+    wk: document.getElementById('wk'),
+    bi: document.getElementById('bi')
+  };
+
+  function goTo(id){
+    Object.values(sections).forEach(function(s){ s.classList.remove('on'); });
+    if(sections[id]) sections[id].classList.add('on');
+  }
+
+  document.querySelectorAll('[data-go]').forEach(function(el){
+    el.addEventListener('click', function(){
+      goTo(el.getAttribute('data-go'));
+    });
+  });
+
+  /* ---------------------------------------------------
+     SCRAMBLE SU HOVER
+     Si attiva automaticamente su tutti gli elementi .nv
+     e su qualsiasi elemento con data-scramble="true"
+  --------------------------------------------------- */
+  var SKIP = /[\s\.\~\*\_\-\+\@\#]/; // caratteri da non scramblare
+
+  function scramble(el){
+    var orig = el.getAttribute('data-orig') || el.textContent.trim();
+    el.setAttribute('data-orig', orig);
+    var t;
+
+    el.addEventListener('mouseenter', function(){
+      clearInterval(t);
+      var i=0;
+      t = setInterval(function(){
+        el.textContent = orig.split('').map(function(c,idx){
+          if(SKIP.test(c)) return c;
+          return idx < i ? orig[idx] : rnd();
+        }).join('');
+        i += 0.44;
+        if(i >= orig.length){
+          el.textContent = orig;
+          clearInterval(t);
+        }
+      }, 35);
+    });
+
+    el.addEventListener('mouseleave', function(){
+      clearInterval(t);
+      el.textContent = orig;
+    });
+  }
+
+  document.querySelectorAll('.nv, [data-scramble]').forEach(scramble);
+
+  /* ---------------------------------------------------
+     WORK — cambio sfondo al passaggio del mouse
+  --------------------------------------------------- */
+  var wkBg = document.getElementById('wk-bg');
+
+  document.querySelectorAll('.we').forEach(function(item){
+    var img = item.getAttribute('data-img');
+
+    item.addEventListener('mouseenter', function(){
+      if(img && img.indexOf('URL_') === -1){
+        wkBg.style.backgroundImage = "url('" + img + "')";
+        wkBg.classList.add('on');
+      }
+    });
+
+    item.addEventListener('mouseleave', function(){
+      wkBg.classList.remove('on');
+    });
+  });
+
+  /* ---------------------------------------------------
+     OROLOGIO IN TEMPO REALE (splash, angolo basso destra)
+  --------------------------------------------------- */
+  var clk = document.getElementById('sp-clock');
+
+  function tick(){
+    var d = new Date();
+    var h = String(d.getHours()).padStart(2,'0');
+    var m = String(d.getMinutes()).padStart(2,'0');
+    var s = String(d.getSeconds()).padStart(2,'0');
+    clk.textContent = h + ':' + m + ':' + s;
+  }
+  tick();
+  setInterval(tick, 1000);
+
+})();
+</script>
+</body>
+</html>
